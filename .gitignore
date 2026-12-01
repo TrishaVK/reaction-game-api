@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# SQLite databases
+*.db
+*.db-shm
+*.db-wal
+data/
+
+# Environment variables
+.env
+
+# Logs & OS artifacts
+*.log
+.DS_Store
+Thumbs.db

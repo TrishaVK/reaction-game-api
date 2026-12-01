@@ -1,0 +1,28 @@
+{
+  "name": "reaction-game-api",
+  "version": "1.0.0",
+  "description": "Mini Browser Game + Score API: a neon reaction-time web game backed by an Express + SQLite REST API.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:init": "node src/db/init.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "reaction-game",
+    "express",
+    "sqlite",
+    "better-sqlite3",
+    "rest-api",
+    "portfolio"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0"
+  }
+}

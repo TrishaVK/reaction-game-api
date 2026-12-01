@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NeonPulse // Reaction Time Game &amp; Score API</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="bg-grid" aria-hidden="true"></div>
+    <div class="bg-glow bg-glow-cyan" aria-hidden="true"></div>
+    <div class="bg-glow bg-glow-purple" aria-hidden="true"></div>
+
+    <div class="app-shell">
+      <header class="top-bar">
+        <div class="brand">
+          <span class="brand-badge">5-ROUND SPRINT</span>
+          <h1>NEON<span class="accent-cyan">PULSE</span> <span class="accent-purple">REACTION</span></h1>
+        </div>
+        <div class="api-status" id="apiStatus" aria-live="polite">
+          <span class="status-dot" id="apiStatusDot"></span>
+          <span id="apiStatusText">Checking API...</span>
+        </div>
+      </header>
+
+      <main class="dashboard-grid">
+        <!-- Left Column: Game & HUD -->
+        <section class="panel game-panel" aria-label="Reaction Time Game">
+          <form class="player-bar" id="gameConfigForm" novalidate>
+            <div class="input-group">
+              <label for="playerNameInput">Pilot Tag</label>
+              <input
+                id="playerNameInput"
+                name="playerName"
+                type="text"
+                minlength="2"
+                maxlength="24"
+                autocomplete="nickname"
+                placeholder="Enter name (2-24 chars)"
+                required
+              />
+            </div>
+            <button type="submit" class="btn btn-primary" id="startBtn">
+              Start Game
+            </button>
+          </form>
+          <p class="field-hint" id="nameError" role="alert"></p>
+
+          <div class="hud-grid">
+            <div class="hud-card">
+              <span class="hud-label">Round</span>
+              <span class="hud-value" id="hudRound">0 / 5</span>
+            </div>
+            <div class="hud-card">
+              <span class="hud-label">Last Hit</span>
+              <span class="hud-value accent-cyan" id="hudLast">-- ms</span>
+            </div>
+            <div class="hud-card">
+              <span class="hud-label">Run Best</span>
+              <span class="hud-value accent-purple" id="hudRunBest">-- ms</span>
+            </div>
+            <div class="hud-card">
+              <span class="hud-label">Personal Best</span>
+              <span class="hud-value" id="hudPersonalBest">-- ms</span>
+            </div>
+          </div>
+
+          <div class="rounds-track" id="roundsTrack" aria-label="Round times">
+            <div class="round-chip" data-round="1"><span>R1</span><strong>--</strong></div>
+            <div class="round-chip" data-round="2"><span>R2</span><strong>--</strong></div>
+            <div class="round-chip" data-round="3"><span>R3</span><strong>--</strong></div>
+            <div class="round-chip" data-round="4"><span>R4</span><strong>--</strong></div>
+            <div class="round-chip" data-round="5"><span>R5</span><strong>--</strong></div>
+          </div>
+
+          <div
+            class="arena state-idle"
+            id="arena"
+            role="button"
+            tabindex="0"
+            aria-live="polite"
+            aria-label="Reaction target arena"
+          >
+            <div class="arena-ring" aria-hidden="true"></div>
+            <div class="arena-content">
+              <p class="arena-kicker" id="arenaKicker">SYSTEM READY</p>
+              <h2 class="arena-title" id="arenaTitle">Enter your tag &amp; press Start</h2>
+              <p class="arena-subtitle" id="arenaSubtitle">
+                Wait for the neon cyan pulse, then click or press Space / Enter as fast as you can.
+              </p>
+            </div>
+          </div>
+
+          <div class="run-summary hidden" id="runSummary">
+            <div class="summary-metrics">
+              <div>
+                <span class="summary-label">5-Round Average</span>
+                <strong class="summary-number accent-cyan" id="summaryAvg">-- ms</strong>
+              </div>
+              <div>
+                <span class="summary-label">Fastest Single</span>
+                <strong class="summary-number accent-purple" id="summaryBest">-- ms</strong>
+              </div>
+              <div>
+                <span class="summary-label">False Starts</span>
+                <strong class="summary-number" id="summaryEarly">0</strong>
+              </div>
+            </div>
+            <div class="summary-actions">
+              <button type="button" class="btn btn-primary" id="submitScoreBtn">
+                Submit Score
+              </button>
+              <button type="button" class="btn btn-secondary" id="playAgainBtn">
+                Play Again
+              </button>
+            </div>
+            <p class="submit-feedback" id="submitFeedback" role="status"></p>
+          </div>
+
+          <div class="controls-legend">
+            <span><kbd>Click</kbd> / <kbd>Tap</kbd> Target</span>
+            <span><kbd>Space</kbd> / <kbd>Enter</kbd> Quick Trigger</span>
+            <span>Early clicks reset the round wait</span>
+          </div>
+        </section>
+
+        <!-- Right Column: Live Leaderboard -->
+        <section class="panel leaderboard-panel" aria-label="Global Leaderboard">
+          <div class="panel-header">
+            <div>
+              <p class="section-kicker">SQLITE RANKINGS</p>
+              <h2>Top 10 Leaderboard</h2>
+            </div>
+            <button type="button" class="btn btn-ghost" id="refreshBoardBtn" title="Refresh scores">
+              Refresh
+            </button>
+          </div>
+
+          <div class="board-controls">
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Search player..."
+              maxlength="40"
+              aria-label="Search leaderboard by player name"
+            />
+            <select id="sortSelect" aria-label="Sort leaderboard">
+              <option value="avg_asc">Lowest Avg (Default)</option>
+              <option value="best_asc">Best Single Hit</option>
+              <option value="newest">Newest Runs</option>
+              <option value="avg_desc">Highest Avg</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table class="leaderboard-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Player</th>
+                  <th>Avg</th>
+                  <th>Best</th>
+                  <th>Recorded</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody">
+                <tr>
+                  <td colspan="5" class="empty-cell">Loading scores...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="score-inspector hidden" id="scoreInspector" aria-live="polite">
+            <div class="inspector-header">
+              <h3 id="inspectorTitle">Run Details</h3>
+              <button type="button" class="btn-close" id="closeInspectorBtn" aria-label="Close run details">
+                &times;
+              </button>
+            </div>
+            <div class="inspector-body" id="inspectorBody"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/game.js"></script>
+  </body>
+</html>
